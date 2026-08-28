@@ -1,67 +1,61 @@
 # Team Launch Checklist
 
-A small, dependency-free web app for tracking a product or feature launch across four sections:
+A small, dependency-free web app for tracking everything a team needs to do before and during a launch.
 
-- **Planning** — dates, goals, owners, scope
-- **Content** — blog, release notes, social, docs, email
-- **Approvals** — product, legal, brand, security, support, exec go/no-go
-- **Launch Day** — deploy, verify, publish, monitor, recap
+## Sections
+
+- **Planning** — goals, dates, owners, risks
+- **Content** — announcement, release notes, docs, assets
+- **Approvals** — product, legal, security, support sign-off
+- **Launch Day** — deploy, verify, announce, monitor
 
 ## Features
 
-- Check off tasks with live per-section and overall progress
+- Check items off; per-section counts and an overall progress bar update instantly
 - Add your own tasks to any section, or remove ones you don't need
-- Progress saves automatically to your browser's `localStorage`
-- **Export JSON** downloads the full checklist state to share or archive
+- Progress is saved in your browser's `localStorage`, so it survives a refresh
+- **Export JSON** to share a checklist with a teammate, **Import JSON** to load theirs
 - **Reset** restores the default task list
 
-## How to open it locally
+## Open it locally
 
-### Option 1 — just open the file
-
-Clone the repo and open `launch-checklist/index.html` in your browser.
+Clone the repo, then pick either option.
 
 ```bash
 git clone https://github.com/HY0630/hello02.git
-cd hello02
-open launch-checklist/index.html        # macOS
-# xdg-open launch-checklist/index.html  # Linux
-# start launch-checklist\index.html     # Windows
+cd hello02/launch-checklist
 ```
 
-That's it — there is no build step, no install, and no dependencies.
-
-### Option 2 — run a local web server
-
-Some browsers restrict features on `file://` URLs, so a tiny static server is a safer bet:
+**Option 1 — open the file directly (simplest)**
 
 ```bash
-cd hello02/launch-checklist
-
-# Python 3
-python3 -m http.server 8000
-
-# or Node.js
-npx serve .
+open index.html        # macOS
+xdg-open index.html    # Linux
+start index.html       # Windows
 ```
 
-Then visit http://localhost:8000 in your browser.
+**Option 2 — serve it over HTTP** (recommended if your browser restricts `file://` pages)
+
+```bash
+python3 -m http.server 8000
+```
+
+Then visit <http://localhost:8000>. Press `Ctrl+C` to stop the server.
+
+Any static server works — for example `npx serve .` if you prefer Node.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | Page structure and script/style includes |
-| `styles.css` | All styling |
-| `app.js` | Default checklist data, rendering, storage, export |
+| `index.html` | Page shell and toolbar |
+| `app.js` | Checklist data, rendering, storage, import/export |
+| `styles.css` | Styling and layout |
+
+No build step and no dependencies — edit the files and refresh the page.
 
 ## Customizing the default checklist
 
 Edit the `DEFAULT_SECTIONS` array at the top of `app.js` to change section titles,
-descriptions, or the starting tasks. Click **Reset** in the app afterwards to load
-your new defaults (the app keeps saved state until you reset).
-
-## Data and privacy
-
-Everything stays in your browser. There is no backend, no network calls, and no
-analytics — clearing site data for the page removes your checklist.
+descriptions, or the starter tasks. Click **Reset** in the app to pick up your new defaults
+(this clears saved progress).

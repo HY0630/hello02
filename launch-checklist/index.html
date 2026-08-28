@@ -1,34 +1,34 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Team Launch Checklist</title>
-  <link rel="stylesheet" href="styles.css" />
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Team Launch Checklist</title>
+<link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="app-header">
-    <div>
-      <h1>Team Launch Checklist</h1>
-      <p class="subtitle">Track everything from planning through launch day.</p>
-    </div>
-    <div class="header-actions">
-      <button id="export-btn" type="button">Export JSON</button>
-      <button id="reset-btn" type="button" class="danger">Reset</button>
-    </div>
-  </header>
+<header class="topbar">
+  <div>
+    <h1>Team Launch Checklist</h1>
+    <p class="sub">Plan, create, approve, and ship &mdash; all in one place.</p>
+  </div>
+  <div class="actions">
+    <button id="export-btn" type="button">Export JSON</button>
+    <button id="import-btn" type="button">Import JSON</button>
+    <button id="reset-btn" type="button" class="danger">Reset</button>
+    <input id="import-file" type="file" accept="application/json" hidden />
+  </div>
+</header>
 
-  <section class="progress-panel">
-    <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
-    <p id="progress-label" class="progress-label">0 of 0 complete</p>
-  </section>
+<section class="overall">
+  <div class="progress"><div id="overall-bar" class="progress-fill"></div></div>
+  <span id="overall-label">0 of 0 complete</span>
+</section>
 
-  <main id="sections" class="sections"></main>
+<main id="board" class="board"></main>
 
-  <footer class="app-footer">
-    <p>Progress is saved automatically in your browser (localStorage).</p>
-  </footer>
+<footer class="foot">Progress is saved in your browser's local storage.</footer>
 
-  <script src="app.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

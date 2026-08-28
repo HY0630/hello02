@@ -1,77 +1,107 @@
 (function () {
-  'use strict';
+  "use strict";
 
-  var STORAGE_KEY = 'team-launch-checklist:v1';
+  var STORAGE_KEY = "team-launch-checklist:v1";
 
   var DEFAULT_SECTIONS = [
     {
-      id: 'planning',
-      title: 'Planning',
-      description: 'Define the launch, the audience, and who owns what.',
-      tasks: [
-        'Confirm launch date and timezone',
-        'Write one-line launch goal and success metrics',
-        'Identify target audience and key segments',
-        'Assign owners for each workstream',
-        'Agree on scope: what ships and what waits',
-        'Book kickoff and go/no-go meetings'
+      id: "planning",
+      title: "Planning",
+      desc: "Scope, dates, and owners agreed before work starts.",
+      items: [
+        "Define launch goal and success metrics",
+        "Confirm launch date and freeze deadline",
+        "Assign owner for each workstream",
+        "List target audiences and channels",
+        "Identify risks and rollback plan"
       ]
     },
     {
-      id: 'content',
-      title: 'Content',
-      description: 'Everything customers will read, see, or click.',
-      tasks: [
-        'Draft announcement blog post',
-        'Write release notes and changelog entry',
-        'Prepare social posts and images',
-        'Update product docs and help center',
-        'Draft customer email and in-app message',
-        'Record or edit demo video / screenshots'
+      id: "content",
+      title: "Content",
+      desc: "Everything the audience will read, see, or click.",
+      items: [
+        "Draft announcement post",
+        "Write release notes / changelog",
+        "Prepare screenshots and demo video",
+        "Update docs and help center articles",
+        "Draft customer email and social copy"
       ]
     },
     {
-      id: 'approvals',
-      title: 'Approvals',
-      description: 'Sign-offs needed before anything goes public.',
-      tasks: [
-        'Product sign-off on scope and messaging',
-        'Legal / compliance review',
-        'Brand and design review',
-        'Security and privacy review',
-        'Support team briefed and ready',
-        'Exec go/no-go decision recorded'
+      id: "approvals",
+      title: "Approvals",
+      desc: "Sign-offs required before anything goes public.",
+      items: [
+        "Product sign-off on scope",
+        "Legal and brand review of copy",
+        "Security and privacy review complete",
+        "Support team briefed and ready",
+        "Final go/no-go decision recorded"
       ]
     },
     {
-      id: 'launch-day',
-      title: 'Launch Day',
-      description: 'The run-of-show and the first hours after shipping.',
-      tasks: [
-        'Deploy release / flip feature flag',
-        'Verify production smoke tests pass',
-        'Publish blog post and docs',
-        'Send customer email and post to social',
-        'Monitor dashboards, errors, and support queue',
-        'Post launch summary in team channel'
+      id: "launch-day",
+      title: "Launch Day",
+      desc: "The run of show for shipping day.",
+      items: [
+        "Deploy release / flip feature flag",
+        "Verify production smoke tests pass",
+        "Publish announcement and social posts",
+        "Notify customers and internal teams",
+        "Monitor metrics and error rates",
+        "Post-launch retro scheduled"
       ]
     }
   ];
 
+  var board = document.getElementById("board");
+  var overallBar = document.getElementById("overall-bar");
+  var overallLabel = document.getElementById("overall-label");
   var state = load();
 
-  var sectionsEl = document.getElementById('sections');
-  var progressFill = document.getElementById('progress-fill');
-  var progressLabel = document.getElementById('progress-label');
+  function makeId() {
+    return "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
 
   function defaultState() {
     return DEFAULT_SECTIONS.map(function (section) {
       return {
         id: section.id,
         title: section.title,
-        description: section.description,
-        tasks: section.tasks.map(function (text, i) {
-          return { id: section.id + '-' + i, text: text, done: false };
+        desc: section.desc,
+        items: section.items.map(function (text) {
+          return { id: makeId(), text: text, done: false };
+        })
+      };
+    });
+  }
+
+  function isValidState(value) {
+    return (
+      Array.isArray(value) &&
+      value.length > 0 &&
+      value.every(function (section) {
+        return (
+          section &&
+          typeof section.title === "string" &&
+          Array.isArray(section.items) &&
+          section.items.every(function (item) {
+            return item && typeof item.text === "string";
+          })
+        );
+      })
+    );
+  }
+
+  function normalize(value) {
+    return value.map(function (section) {
+      return {
+        id: section.id || makeId(),
+        title: section.title,
+        desc: typeof section.desc === "string" ? section.desc : "",
+        items: section.items.map(function (item) {
+          return { id: item.id || makeId(), text: item.text, done: !!item.done };
         })
       };
     });
@@ -82,8 +112,7 @@
       var raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultState();
       var parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed) || parsed.length === 0) return defaultState();
-      return parsed;
+      return isValidState(parsed) ? normalize(parsed) : defaultState();
     } catch (err) {
       return defaultState();
     }
@@ -93,136 +122,178 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (err) {
-      /* storage unavailable (e.g. private mode); app still works in-memory */
+      /* storage unavailable (e.g. private mode) — app still works in memory */
     }
   }
 
-  function uid(sectionId) {
-    return sectionId + '-' + Date.now() + '-' + Math.round(Math.random() * 1000);
+  function findSection(id) {
+    for (var i = 0; i < state.length; i++) {
+      if (state[i].id === id) return state[i];
+    }
+    return null;
   }
 
   function render() {
-    sectionsEl.textContent = '';
-
+    board.textContent = "";
     state.forEach(function (section) {
-      var done = section.tasks.filter(function (t) { return t.done; }).length;
+      board.appendChild(renderSection(section));
+    });
+    renderOverall();
+  }
 
-      var card = document.createElement('section');
-      card.className = 'section';
+  function renderSection(section) {
+    var done = section.items.filter(function (i) { return i.done; }).length;
 
-      var head = document.createElement('div');
-      head.className = 'section-head';
+    var card = document.createElement("section");
+    card.className = "section";
 
-      var h2 = document.createElement('h2');
-      h2.textContent = section.title;
+    var head = document.createElement("header");
+    var h2 = document.createElement("h2");
+    h2.textContent = section.title;
+    var count = document.createElement("span");
+    count.className = "count";
+    count.textContent = done + "/" + section.items.length;
+    head.appendChild(h2);
+    head.appendChild(count);
+    card.appendChild(head);
 
-      var count = document.createElement('span');
-      count.className = 'section-count';
-      count.textContent = done + ' / ' + section.tasks.length;
-
-      head.appendChild(h2);
-      head.appendChild(count);
-      card.appendChild(head);
-
-      var desc = document.createElement('p');
-      desc.className = 'section-desc';
-      desc.textContent = section.description;
+    if (section.desc) {
+      var desc = document.createElement("p");
+      desc.className = "desc";
+      desc.textContent = section.desc;
       card.appendChild(desc);
+    }
 
-      var list = document.createElement('ul');
-      list.className = 'tasks';
+    var list = document.createElement("ul");
+    list.className = "items";
+    section.items.forEach(function (item) {
+      list.appendChild(renderItem(section, item));
+    });
+    card.appendChild(list);
 
-      section.tasks.forEach(function (task) {
-        var li = document.createElement('li');
-        li.className = 'task' + (task.done ? ' done' : '');
+    card.appendChild(renderAddForm(section));
+    return card;
+  }
 
-        var box = document.createElement('input');
-        box.type = 'checkbox';
-        box.checked = !!task.done;
-        box.id = 'chk-' + task.id;
-        box.addEventListener('change', function () {
-          task.done = box.checked;
-          save();
-          render();
-        });
+  function renderItem(section, item) {
+    var li = document.createElement("li");
+    if (item.done) li.className = "done";
 
-        var label = document.createElement('label');
-        label.setAttribute('for', box.id);
-        label.textContent = task.text;
-
-        var remove = document.createElement('button');
-        remove.type = 'button';
-        remove.className = 'remove-btn';
-        remove.title = 'Remove task';
-        remove.setAttribute('aria-label', 'Remove task: ' + task.text);
-        remove.textContent = '\u00d7';
-        remove.addEventListener('click', function () {
-          section.tasks = section.tasks.filter(function (t) { return t.id !== task.id; });
-          save();
-          render();
-        });
-
-        li.appendChild(box);
-        li.appendChild(label);
-        li.appendChild(remove);
-        list.appendChild(li);
-      });
-
-      card.appendChild(list);
-
-      var form = document.createElement('form');
-      form.className = 'add-row';
-
-      var input = document.createElement('input');
-      input.type = 'text';
-      input.placeholder = 'Add a task to ' + section.title + '\u2026';
-      input.setAttribute('aria-label', 'Add a task to ' + section.title);
-
-      var addBtn = document.createElement('button');
-      addBtn.type = 'submit';
-      addBtn.textContent = 'Add';
-
-      form.addEventListener('submit', function (event) {
-        event.preventDefault();
-        var text = input.value.trim();
-        if (!text) return;
-        section.tasks.push({ id: uid(section.id), text: text, done: false });
-        save();
-        render();
-      });
-
-      form.appendChild(input);
-      form.appendChild(addBtn);
-      card.appendChild(form);
-
-      sectionsEl.appendChild(card);
+    var box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = item.done;
+    box.id = section.id + "-" + item.id;
+    box.addEventListener("change", function () {
+      item.done = box.checked;
+      save();
+      render();
     });
 
-    renderProgress();
+    var label = document.createElement("label");
+    label.htmlFor = box.id;
+    label.textContent = item.text;
+
+    var remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove";
+    remove.title = "Remove task";
+    remove.setAttribute("aria-label", "Remove " + item.text);
+    remove.textContent = "\u00d7";
+    remove.addEventListener("click", function () {
+      section.items = section.items.filter(function (i) { return i.id !== item.id; });
+      save();
+      render();
+    });
+
+    li.appendChild(box);
+    li.appendChild(label);
+    li.appendChild(remove);
+    return li;
   }
 
-  function renderProgress() {
-    var all = state.reduce(function (acc, s) { return acc.concat(s.tasks); }, []);
-    var done = all.filter(function (t) { return t.done; }).length;
-    var pct = all.length ? Math.round((done / all.length) * 100) : 0;
-    progressFill.style.width = pct + '%';
-    progressLabel.textContent = done + ' of ' + all.length + ' complete (' + pct + '%)';
+  function renderAddForm(section) {
+    var form = document.createElement("form");
+    form.className = "add-form";
+
+    var input = document.createElement("input");
+    input.type = "text";
+    input.placeholder = "Add a task\u2026";
+    input.setAttribute("aria-label", "Add a task to " + section.title);
+
+    var submit = document.createElement("button");
+    submit.type = "submit";
+    submit.textContent = "Add";
+
+    form.appendChild(input);
+    form.appendChild(submit);
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var text = input.value.trim();
+      if (!text) return;
+      var target = findSection(section.id);
+      if (!target) return;
+      target.items.push({ id: makeId(), text: text, done: false });
+      save();
+      render();
+      var next = document.querySelector('[aria-label="Add a task to ' + section.title + '"]');
+      if (next) next.focus();
+    });
+
+    return form;
   }
 
-  document.getElementById('export-btn').addEventListener('click', function () {
-    var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  function renderOverall() {
+    var total = 0;
+    var done = 0;
+    state.forEach(function (section) {
+      total += section.items.length;
+      done += section.items.filter(function (i) { return i.done; }).length;
+    });
+    var pct = total ? Math.round((done / total) * 100) : 0;
+    overallBar.style.width = pct + "%";
+    overallLabel.textContent = done + " of " + total + " complete (" + pct + "%)";
+  }
+
+  document.getElementById("export-btn").addEventListener("click", function () {
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     var url = URL.createObjectURL(blob);
-    var link = document.createElement('a');
+    var link = document.createElement("a");
     link.href = url;
-    link.download = 'launch-checklist.json';
+    link.download = "launch-checklist.json";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   });
 
-  document.getElementById('reset-btn').addEventListener('click', function () {
-    if (!window.confirm('Reset the checklist to the default tasks? This clears your progress.')) return;
+  var fileInput = document.getElementById("import-file");
+
+  document.getElementById("import-btn").addEventListener("click", function () {
+    fileInput.click();
+  });
+
+  fileInput.addEventListener("change", function () {
+    var file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var parsed = JSON.parse(String(reader.result));
+        if (!isValidState(parsed)) throw new Error("bad shape");
+        state = normalize(parsed);
+        save();
+        render();
+      } catch (err) {
+        window.alert("That file isn't a valid checklist export.");
+      }
+      fileInput.value = "";
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById("reset-btn").addEventListener("click", function () {
+    if (!window.confirm("Reset the checklist to its default tasks?")) return;
     state = defaultState();
     save();
     render();
